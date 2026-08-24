@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../../data/market/market_data_service.dart';
 import '../../data/trading_repository.dart';
 import '../../domain/models/trading_models.dart';
 
@@ -14,7 +15,6 @@ abstract class PortfolioEvent with _$PortfolioEvent {
     required String symbol,
     required OrderSide side,
     required int qty,
-    required Decimal ltp,
   }) = _PlaceOrder;
   const factory PortfolioEvent.setWallet(Decimal amount) = _SetWallet;
   const factory PortfolioEvent.resetDemo() = _ResetDemo;
@@ -37,10 +37,8 @@ abstract class PortfolioState with _$PortfolioState {
 
 class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
   PortfolioBloc({TradingRepository? repository})
-      : _repository = repository ?? TradingRepository(),
-        super(
-          PortfolioState(wallet: TradingRepository.defaultWallet),
-        ) {
+    : _repository = repository ?? TradingRepository(),
+      super(PortfolioState(wallet: TradingRepository.defaultWallet)) {
     on<PortfolioEvent>((event, emit) async {
       await event.when(
         started: () async {
@@ -55,14 +53,18 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
             ),
           );
         },
-        placeOrder: (symbol, side, qty, ltp) async {
+        placeOrder: (symbol, side, qty) async {
           try {
+            final tick = MarketDataService.instance.latest(symbol);
+            if (tick == null) {
+              throw OrderRejected('A live market price is not available.');
+            }
             final next = await _repository.placeOrder(
               current: _snapshot,
               symbol: symbol,
               side: side,
               qty: qty,
-              ltp: ltp,
+              ltp: tick.ltp,
             );
             final verb = side == OrderSide.buy ? 'Bought' : 'Sold';
             emit(
@@ -117,10 +119,10 @@ class PortfolioBloc extends Bloc<PortfolioEvent, PortfolioState> {
   final TradingRepository _repository;
 
   PortfolioSnapshot get _snapshot => PortfolioSnapshot(
-        wallet: state.wallet,
-        holdings: state.holdings,
-        orders: state.orders,
-      );
+    wallet: state.wallet,
+    holdings: state.holdings,
+    orders: state.orders,
+  );
 
   int heldQty(String symbol) {
     final match = state.holdings.where((h) => h.symbol == symbol);

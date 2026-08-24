@@ -45,7 +45,8 @@ class _WatchlistPageState extends State<WatchlistPage> {
             actions: [
               IconButton(
                 tooltip: 'Watchlist options',
-                onPressed: () => _showListMenu(context, current.id, current.name),
+                onPressed: () =>
+                    _showListMenu(context, current.id, current.name),
                 icon: const Icon(Icons.more_vert_rounded),
               ),
             ],
@@ -65,7 +66,8 @@ class _WatchlistPageState extends State<WatchlistPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   scrollDirection: Axis.horizontal,
                   itemCount: state.lists.length,
-                  separatorBuilder: (context, index) => const SizedBox(width: 8),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 8),
                   itemBuilder: (context, i) {
                     final selected = i == state.selectedIndex;
                     return ChoiceChip(
@@ -80,7 +82,9 @@ class _WatchlistPageState extends State<WatchlistPage> {
                         color: selected ? AppColors.buy : AppColors.border,
                       ),
                       onSelected: (_) {
-                        context.read<WatchlistBloc>().add(WatchlistEvent.selectTab(i));
+                        context.read<WatchlistBloc>().add(
+                          WatchlistEvent.selectTab(i),
+                        );
                       },
                     );
                   },
@@ -92,7 +96,10 @@ class _WatchlistPageState extends State<WatchlistPage> {
                   controller: _search,
                   onChanged: (v) => setState(() => _query = v),
                   decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search_rounded, color: AppColors.secondary),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: AppColors.secondary,
+                    ),
                     hintText: 'Search symbol or name',
                     isDense: true,
                   ),
@@ -113,11 +120,11 @@ class _WatchlistPageState extends State<WatchlistPage> {
                         onReorder: q.isEmpty
                             ? (oldIndex, newIndex) {
                                 context.read<WatchlistBloc>().add(
-                                      WatchlistEvent.reorder(
-                                        oldIndex: oldIndex,
-                                        newIndex: newIndex,
-                                      ),
-                                    );
+                                  WatchlistEvent.reorder(
+                                    oldIndex: oldIndex,
+                                    newIndex: newIndex,
+                                  ),
+                                );
                               }
                             : (oldIndex, newIndex) {},
                         itemBuilder: (context, index) {
@@ -129,10 +136,11 @@ class _WatchlistPageState extends State<WatchlistPage> {
                             reorderEnabled: q.isEmpty,
                             onDismissed: () {
                               context.read<WatchlistBloc>().add(
-                                    WatchlistEvent.removeSymbol(symbol),
-                                  );
+                                WatchlistEvent.removeSymbol(symbol),
+                              );
                             },
-                            onTap: () => showOrderTicket(context, symbol: symbol),
+                            onTap: () =>
+                                showOrderTicket(context, symbol: symbol),
                           );
                         },
                       ),
@@ -144,7 +152,11 @@ class _WatchlistPageState extends State<WatchlistPage> {
     );
   }
 
-  Future<void> _showListMenu(BuildContext context, String id, String name) async {
+  Future<void> _showListMenu(
+    BuildContext context,
+    String id,
+    String name,
+  ) async {
     final action = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -163,8 +175,14 @@ class _WatchlistPageState extends State<WatchlistPage> {
               onTap: () => Navigator.pop(ctx, 'rename'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline_rounded, color: AppColors.sell),
-              title: const Text('Delete', style: TextStyle(color: AppColors.sell)),
+              leading: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.sell,
+              ),
+              title: const Text(
+                'Delete',
+                style: TextStyle(color: AppColors.sell),
+              ),
               onTap: () => Navigator.pop(ctx, 'delete'),
             ),
           ],
@@ -178,9 +196,15 @@ class _WatchlistPageState extends State<WatchlistPage> {
         context.read<WatchlistBloc>().add(WatchlistEvent.create(n));
       }
     } else if (action == 'rename') {
-      final n = await _prompt(context, title: 'Rename watchlist', initial: name);
+      final n = await _prompt(
+        context,
+        title: 'Rename watchlist',
+        initial: name,
+      );
       if (n != null && context.mounted) {
-        context.read<WatchlistBloc>().add(WatchlistEvent.rename(id: id, name: n));
+        context.read<WatchlistBloc>().add(
+          WatchlistEvent.rename(id: id, name: n),
+        );
       }
     } else if (action == 'delete') {
       context.read<WatchlistBloc>().add(WatchlistEvent.delete(id));
@@ -204,7 +228,10 @@ class _WatchlistPageState extends State<WatchlistPage> {
           decoration: const InputDecoration(hintText: 'Name'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text),
             child: const Text('Save'),
@@ -214,9 +241,13 @@ class _WatchlistPageState extends State<WatchlistPage> {
     );
   }
 
-  Future<void> _showAddSheet(BuildContext context, List<String> existing) async {
-    final remaining =
-        StockCatalog.symbols.where((s) => !existing.contains(s)).toList();
+  Future<void> _showAddSheet(
+    BuildContext context,
+    List<String> existing,
+  ) async {
+    final remaining = StockCatalog.symbols
+        .where((s) => !existing.contains(s))
+        .toList();
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -249,7 +280,9 @@ class _WatchlistPageState extends State<WatchlistPage> {
                     style: const TextStyle(color: AppColors.secondary),
                   ),
                   onTap: () {
-                    context.read<WatchlistBloc>().add(WatchlistEvent.addSymbol(symbol));
+                    context.read<WatchlistBloc>().add(
+                      WatchlistEvent.addSymbol(symbol),
+                    );
                     Navigator.pop(ctx);
                   },
                 ),
@@ -342,7 +375,10 @@ class _WatchlistRow extends StatelessWidget {
                       index: index,
                       child: const Padding(
                         padding: EdgeInsets.all(8),
-                        child: Icon(Icons.drag_handle_rounded, color: AppColors.secondary),
+                        child: Icon(
+                          Icons.drag_handle_rounded,
+                          color: AppColors.secondary,
+                        ),
                       ),
                     )
                   else

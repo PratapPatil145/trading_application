@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../data/market/market_data_service.dart';
 import '../../../../data/stocks/stock_catalog.dart';
 import '../../domain/models/trading_models.dart';
+import '../../domain/portfolio_metrics.dart';
 import '../portfolio/portfolio_bloc.dart';
 import '../shell/shell_cubit.dart';
 import '../ticket/order_ticket_sheet.dart';
@@ -29,8 +28,9 @@ class HoldingsPage extends StatelessWidget {
               return PopupMenuButton<HoldingsSort>(
                 tooltip: 'Sort',
                 initialValue: state.sort,
-                onSelected: (s) =>
-                    context.read<PortfolioBloc>().add(PortfolioEvent.setSort(s)),
+                onSelected: (s) => context.read<PortfolioBloc>().add(
+                  PortfolioEvent.setSort(s),
+                ),
                 itemBuilder: (_) => const [
                   PopupMenuItem(
                     value: HoldingsSort.pnlDesc,
@@ -57,28 +57,42 @@ class HoldingsPage extends StatelessWidget {
       ),
       body: BlocBuilder<PortfolioBloc, PortfolioState>(
         buildWhen: (p, c) =>
-            p.holdings != c.holdings || p.sort != c.sort || p.wallet != c.wallet,
+            p.holdings != c.holdings ||
+            p.sort != c.sort ||
+            p.wallet != c.wallet,
         builder: (context, state) {
           if (state.holdings.isEmpty) {
             return const _EmptyHoldings();
           }
-          final rows = _sorted(state.holdings, state.sort);
+          final liveFrames = TickerMode.of(context)
+              ? MarketDataService.instance.portfolioFrames
+              : const Stream<int>.empty();
           return Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: _PortfolioSummary(holdings: state.holdings),
+                child: _PortfolioSummary(
+                  holdings: state.holdings,
+                  frames: liveFrames,
+                ),
               ),
               Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-                  itemCount: rows.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final h = rows[i];
-                    return _HoldingRow(
-                      key: ValueKey(h.symbol),
-                      holding: h,
+                child: StreamBuilder<int>(
+                  stream: liveFrames,
+                  builder: (context, _) {
+                    final rows = _sorted(state.holdings, state.sort);
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                      itemCount: rows.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 8),
+                      itemBuilder: (context, i) {
+                        final holding = rows[i];
+                        return _HoldingRow(
+                          key: ValueKey(holding.symbol),
+                          holding: holding,
+                        );
+                      },
                     );
                   },
                 ),
@@ -92,15 +106,12 @@ class HoldingsPage extends StatelessWidget {
 
   List<Holding> _sorted(List<Holding> holdings, HoldingsSort sort) {
     final list = [...holdings];
-    final feed = MarketDataService.instance;
     int pnl(Holding h) {
-      final ltp = feed.latest(h.symbol)?.ltp ?? h.avgPrice;
-      return toPaise(money2((ltp - h.avgPrice) * Decimal.fromInt(h.qty)));
+      return toPaise(PortfolioMetrics.forHolding(h).pnl);
     }
 
     int value(Holding h) {
-      final ltp = feed.latest(h.symbol)?.ltp ?? h.avgPrice;
-      return toPaise(money2(ltp * Decimal.fromInt(h.qty)));
+      return toPaise(PortfolioMetrics.forHolding(h).current);
     }
 
     list.sort((a, b) {
@@ -130,7 +141,11 @@ class _EmptyHoldings extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.pie_chart_outline_rounded, size: 56, color: AppColors.secondary),
+            const Icon(
+              Icons.pie_chart_outline_rounded,
+              size: 56,
+              color: AppColors.secondary,
+            ),
             const SizedBox(height: 12),
             const Text(
               'No holdings yet',
@@ -155,93 +170,70 @@ class _EmptyHoldings extends StatelessWidget {
   }
 }
 
-class _PortfolioSummary extends StatefulWidget {
-  const _PortfolioSummary({required this.holdings});
+class _PortfolioSummary extends StatelessWidget {
+  const _PortfolioSummary({required this.holdings, required this.frames});
   final List<Holding> holdings;
-
-  @override
-  State<_PortfolioSummary> createState() => _PortfolioSummaryState();
-}
-
-class _PortfolioSummaryState extends State<_PortfolioSummary> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+  final Stream<int> frames;
 
   @override
   Widget build(BuildContext context) {
-    var invested = Decimal.zero;
-    var current = Decimal.zero;
-    final feed = MarketDataService.instance;
-    for (final h in widget.holdings) {
-      invested += h.avgPrice * Decimal.fromInt(h.qty);
-      final ltp = feed.latest(h.symbol)?.ltp ?? h.avgPrice;
-      current += ltp * Decimal.fromInt(h.qty);
-    }
-    invested = money2(invested);
-    current = money2(current);
-    final pnl = money2(current - invested);
-    final pct = invested == Decimal.zero
-        ? Decimal.zero
-        : Decimal.fromInt(
-            ((toPaise(pnl) * 10000) / toPaise(invested)).round(),
-          ).shift(-2);
-    final up = pnl >= Decimal.zero;
-    final color = up ? AppColors.buy : AppColors.sell;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('PORTFOLIO', style: TextStyle(color: AppColors.secondary, fontSize: 11, letterSpacing: 1.2)),
-          const SizedBox(height: 8),
-          Text(
-            formatInr(current),
-            style: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
+    return StreamBuilder<int>(
+      stream: frames,
+      builder: (context, _) {
+        final metrics = PortfolioMetrics.forHoldings(holdings);
+        final color = metrics.pnl >= Decimal.zero
+            ? AppColors.buy
+            : AppColors.sell;
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${formatSignedInr(pnl)}  (${formatPct(pct)})',
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _stat('Invested', formatInr(invested)),
-              const SizedBox(width: 16),
-              _stat('Current', formatInr(current)),
+              const Text(
+                'PORTFOLIO',
+                style: TextStyle(
+                  color: AppColors.secondary,
+                  fontSize: 11,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                formatInr(metrics.current),
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${formatSignedInr(metrics.pnl)}  (${formatPct(metrics.pnlPercent)})',
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _stat('Invested', formatInr(metrics.invested)),
+                  const SizedBox(width: 16),
+                  _stat('Current', formatInr(metrics.current)),
+                ],
+              ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -250,7 +242,10 @@ class _PortfolioSummaryState extends State<_PortfolioSummary> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.secondary, fontSize: 12)),
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.secondary, fontSize: 12),
+          ),
           const SizedBox(height: 2),
           Text(
             value,
@@ -290,15 +285,13 @@ class _HoldingRow extends StatelessWidget {
             symbol: holding.symbol,
             builder: (_, tick) {
               final qty = holding.qty;
-              final invested = money2(holding.avgPrice * Decimal.fromInt(qty));
-              final current = money2(tick.ltp * Decimal.fromInt(qty));
-              final pnl = money2(current - invested);
-              final pct = invested == Decimal.zero
-                  ? Decimal.zero
-                  : Decimal.fromInt(
-                      ((toPaise(pnl) * 10000) / toPaise(invested)).round(),
-                    ).shift(-2);
-              final color = pnl >= Decimal.zero ? AppColors.buy : AppColors.sell;
+              final metrics = PortfolioMetrics.forHolding(
+                holding,
+                ltp: tick.ltp,
+              );
+              final color = metrics.pnl >= Decimal.zero
+                  ? AppColors.buy
+                  : AppColors.sell;
               return Column(
                 children: [
                   Row(
@@ -338,7 +331,7 @@ class _HoldingRow extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            formatInr(current),
+                            formatInr(metrics.current),
                             style: const TextStyle(
                               color: AppColors.secondary,
                               fontSize: 12,
@@ -354,11 +347,14 @@ class _HoldingRow extends StatelessWidget {
                     children: [
                       Text(
                         StockCatalog.nameOf(holding.symbol),
-                        style: const TextStyle(color: AppColors.secondary, fontSize: 11),
+                        style: const TextStyle(
+                          color: AppColors.secondary,
+                          fontSize: 11,
+                        ),
                       ),
                       const Spacer(),
                       Text(
-                        '${formatSignedInr(pnl)}  ${formatPct(pct)}',
+                        '${formatSignedInr(metrics.pnl)}  ${formatPct(metrics.pnlPercent)}',
                         style: TextStyle(
                           color: color,
                           fontWeight: FontWeight.w700,

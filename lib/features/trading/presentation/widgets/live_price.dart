@@ -31,7 +31,19 @@ class _LivePriceBinderState extends State<LivePriceBinder> {
   void initState() {
     super.initState();
     _tick = _resolve(widget.symbol);
-    _listen(widget.symbol);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = TickerMode.of(context);
+    if (enabled && _sub == null) {
+      _tick = _resolve(widget.symbol);
+      _listen(widget.symbol);
+    } else if (!enabled && _sub != null) {
+      _sub?.cancel();
+      _sub = null;
+    }
   }
 
   @override
@@ -39,8 +51,9 @@ class _LivePriceBinderState extends State<LivePriceBinder> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.symbol != widget.symbol) {
       _sub?.cancel();
+      _sub = null;
       _tick = _resolve(widget.symbol);
-      _listen(widget.symbol);
+      if (TickerMode.of(context)) _listen(widget.symbol);
     }
   }
 
@@ -92,7 +105,8 @@ class FlashPriceText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = style ??
+    final base =
+        style ??
         const TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 15,
@@ -101,8 +115,8 @@ class FlashPriceText extends StatelessWidget {
     final flash = direction > 0
         ? AppColors.buy
         : direction < 0
-            ? AppColors.sell
-            : (base.color ?? AppColors.text);
+        ? AppColors.sell
+        : (base.color ?? AppColors.text);
 
     return TweenAnimationBuilder<Color?>(
       key: ValueKey('$text-$direction'),

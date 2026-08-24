@@ -134,11 +134,11 @@ return clearMessage(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String symbol,  OrderSide side,  int qty,  Decimal ltp)?  placeOrder,TResult Function( Decimal amount)?  setWallet,TResult Function()?  resetDemo,TResult Function( HoldingsSort sort)?  setSort,TResult Function()?  clearMessage,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String symbol,  OrderSide side,  int qty)?  placeOrder,TResult Function( Decimal amount)?  setWallet,TResult Function()?  resetDemo,TResult Function( HoldingsSort sort)?  setSort,TResult Function()?  clearMessage,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Started() when started != null:
 return started();case _PlaceOrder() when placeOrder != null:
-return placeOrder(_that.symbol,_that.side,_that.qty,_that.ltp);case _SetWallet() when setWallet != null:
+return placeOrder(_that.symbol,_that.side,_that.qty);case _SetWallet() when setWallet != null:
 return setWallet(_that.amount);case _ResetDemo() when resetDemo != null:
 return resetDemo();case _SetSort() when setSort != null:
 return setSort(_that.sort);case _ClearMessage() when clearMessage != null:
@@ -160,11 +160,11 @@ return clearMessage();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String symbol,  OrderSide side,  int qty,  Decimal ltp)  placeOrder,required TResult Function( Decimal amount)  setWallet,required TResult Function()  resetDemo,required TResult Function( HoldingsSort sort)  setSort,required TResult Function()  clearMessage,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String symbol,  OrderSide side,  int qty)  placeOrder,required TResult Function( Decimal amount)  setWallet,required TResult Function()  resetDemo,required TResult Function( HoldingsSort sort)  setSort,required TResult Function()  clearMessage,}) {final _that = this;
 switch (_that) {
 case _Started():
 return started();case _PlaceOrder():
-return placeOrder(_that.symbol,_that.side,_that.qty,_that.ltp);case _SetWallet():
+return placeOrder(_that.symbol,_that.side,_that.qty);case _SetWallet():
 return setWallet(_that.amount);case _ResetDemo():
 return resetDemo();case _SetSort():
 return setSort(_that.sort);case _ClearMessage():
@@ -185,11 +185,11 @@ return clearMessage();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String symbol,  OrderSide side,  int qty,  Decimal ltp)?  placeOrder,TResult? Function( Decimal amount)?  setWallet,TResult? Function()?  resetDemo,TResult? Function( HoldingsSort sort)?  setSort,TResult? Function()?  clearMessage,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String symbol,  OrderSide side,  int qty)?  placeOrder,TResult? Function( Decimal amount)?  setWallet,TResult? Function()?  resetDemo,TResult? Function( HoldingsSort sort)?  setSort,TResult? Function()?  clearMessage,}) {final _that = this;
 switch (_that) {
 case _Started() when started != null:
 return started();case _PlaceOrder() when placeOrder != null:
-return placeOrder(_that.symbol,_that.side,_that.qty,_that.ltp);case _SetWallet() when setWallet != null:
+return placeOrder(_that.symbol,_that.side,_that.qty);case _SetWallet() when setWallet != null:
 return setWallet(_that.amount);case _ResetDemo() when resetDemo != null:
 return resetDemo();case _SetSort() when setSort != null:
 return setSort(_that.sort);case _ClearMessage() when clearMessage != null:
@@ -237,13 +237,12 @@ String toString() {
 
 
 class _PlaceOrder implements PortfolioEvent {
-  const _PlaceOrder({required this.symbol, required this.side, required this.qty, required this.ltp});
+  const _PlaceOrder({required this.symbol, required this.side, required this.qty});
   
 
  final  String symbol;
  final  OrderSide side;
  final  int qty;
- final  Decimal ltp;
 
 /// Create a copy of PortfolioEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -255,16 +254,16 @@ _$PlaceOrderCopyWith<_PlaceOrder> get copyWith => __$PlaceOrderCopyWithImpl<_Pla
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceOrder&&(identical(other.symbol, symbol) || other.symbol == symbol)&&(identical(other.side, side) || other.side == side)&&(identical(other.qty, qty) || other.qty == qty)&&(identical(other.ltp, ltp) || other.ltp == ltp));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceOrder&&(identical(other.symbol, symbol) || other.symbol == symbol)&&(identical(other.side, side) || other.side == side)&&(identical(other.qty, qty) || other.qty == qty));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,symbol,side,qty,ltp);
+int get hashCode => Object.hash(runtimeType,symbol,side,qty);
 
 @override
 String toString() {
-  return 'PortfolioEvent.placeOrder(symbol: $symbol, side: $side, qty: $qty, ltp: $ltp)';
+  return 'PortfolioEvent.placeOrder(symbol: $symbol, side: $side, qty: $qty)';
 }
 
 
@@ -275,7 +274,7 @@ abstract mixin class _$PlaceOrderCopyWith<$Res> implements $PortfolioEventCopyWi
   factory _$PlaceOrderCopyWith(_PlaceOrder value, $Res Function(_PlaceOrder) _then) = __$PlaceOrderCopyWithImpl;
 @useResult
 $Res call({
- String symbol, OrderSide side, int qty, Decimal ltp
+ String symbol, OrderSide side, int qty
 });
 
 
@@ -292,13 +291,12 @@ class __$PlaceOrderCopyWithImpl<$Res>
 
 /// Create a copy of PortfolioEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? symbol = null,Object? side = null,Object? qty = null,Object? ltp = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? symbol = null,Object? side = null,Object? qty = null,}) {
   return _then(_PlaceOrder(
 symbol: null == symbol ? _self.symbol : symbol // ignore: cast_nullable_to_non_nullable
 as String,side: null == side ? _self.side : side // ignore: cast_nullable_to_non_nullable
 as OrderSide,qty: null == qty ? _self.qty : qty // ignore: cast_nullable_to_non_nullable
-as int,ltp: null == ltp ? _self.ltp : ltp // ignore: cast_nullable_to_non_nullable
-as Decimal,
+as int,
   ));
 }
 

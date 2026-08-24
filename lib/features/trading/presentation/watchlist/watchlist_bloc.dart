@@ -12,13 +12,17 @@ abstract class WatchlistEvent with _$WatchlistEvent {
   const factory WatchlistEvent.started() = _Started;
   const factory WatchlistEvent.selectTab(int index) = _SelectTab;
   const factory WatchlistEvent.create(String name) = _Create;
-  const factory WatchlistEvent.rename({required String id, required String name}) =
-      _Rename;
+  const factory WatchlistEvent.rename({
+    required String id,
+    required String name,
+  }) = _Rename;
   const factory WatchlistEvent.delete(String id) = _Delete;
   const factory WatchlistEvent.addSymbol(String symbol) = _AddSymbol;
   const factory WatchlistEvent.removeSymbol(String symbol) = _RemoveSymbol;
-  const factory WatchlistEvent.reorder({required int oldIndex, required int newIndex}) =
-      _Reorder;
+  const factory WatchlistEvent.reorder({
+    required int oldIndex,
+    required int newIndex,
+  }) = _Reorder;
 }
 
 @freezed
@@ -40,8 +44,8 @@ abstract class WatchlistState with _$WatchlistState {
 
 class WatchlistBloc extends Bloc<WatchlistEvent, WatchlistState> {
   WatchlistBloc({TradingRepository? repository})
-      : _repository = repository ?? TradingRepository(),
-        super(const WatchlistState()) {
+    : _repository = repository ?? TradingRepository(),
+      super(const WatchlistState()) {
     on<WatchlistEvent>((event, emit) async {
       await event.when(
         started: () async {
@@ -147,7 +151,10 @@ class WatchlistBloc extends Bloc<WatchlistEvent, WatchlistState> {
 
   Future<void> _persist(WatchlistState state) {
     return _repository.saveWatchlists(
-      WatchlistsSnapshot(lists: state.lists, selectedIndex: state.selectedIndex),
+      WatchlistsSnapshot(
+        lists: state.lists,
+        selectedIndex: state.selectedIndex,
+      ),
     );
   }
 }

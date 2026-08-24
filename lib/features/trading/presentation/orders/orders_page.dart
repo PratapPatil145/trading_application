@@ -124,7 +124,9 @@ class _WalletCard extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () {
-                    context.read<PortfolioBloc>().add(const PortfolioEvent.resetDemo());
+                    context.read<PortfolioBloc>().add(
+                      const PortfolioEvent.resetDemo(),
+                    );
                   },
                   child: const Text('Reset demo'),
                 ),
@@ -137,7 +139,9 @@ class _WalletCard extends StatelessWidget {
   }
 
   Future<void> _editWallet(BuildContext context, Decimal current) async {
-    final controller = TextEditingController(text: money2(current).toStringAsFixed(2));
+    final controller = TextEditingController(
+      text: money2(current).toStringAsFixed(2),
+    );
     final value = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -152,7 +156,10 @@ class _WalletCard extends StatelessWidget {
           decoration: const InputDecoration(prefixText: '₹ '),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, controller.text),
             child: const Text('Save'),
@@ -165,9 +172,9 @@ class _WalletCard extends StatelessWidget {
       final parsed = money2(dec(value));
       context.read<PortfolioBloc>().add(PortfolioEvent.setWallet(parsed));
     } catch (_) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid amount')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Enter a valid amount')));
     }
   }
 }
@@ -187,7 +194,8 @@ class _TickCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tps = tickMs <= 0 ? 0 : (1000 / tickMs);
+    final perSymbol = tickMs <= 0 ? 0 : (1000 / tickMs);
+    final total = perSymbol * 10;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -208,12 +216,12 @@ class _TickCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '${tickMs.round()} ms  ·  ${tps.toStringAsFixed(1)} ticks/sec',
+            '${tickMs.round()} ms  ·  ${perSymbol.toStringAsFixed(1)}/s per symbol  ·  ${total.toStringAsFixed(0)}/s total',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           Slider(
-            value: tickMs.clamp(15, 2000),
-            min: 15,
+            value: tickMs.clamp(50, 2000),
+            min: 50,
             max: 2000,
             activeColor: AppColors.buy,
             onChanged: onChanged,
@@ -223,14 +231,18 @@ class _TickCard extends StatelessWidget {
             spacing: 8,
             children: [
               _chip('Normal', 750, onPreset),
-              _chip('Fast', 200, onPreset),
-              _chip('Stress 50+/s', 18, onPreset),
+              _chip('50 ticks/s', 200, onPreset),
+              _chip('Stress 200/s', 50, onPreset),
             ],
           ),
           const SizedBox(height: 6),
           const Text(
-            'Stress mode updates all 10 symbols ~55 times/sec. Rows bind per-symbol so inactive cells do not rebuild.',
-            style: TextStyle(color: AppColors.secondary, fontSize: 11, height: 1.35),
+            'The feed updates all 10 symbols per batch. Price cells bind by symbol; inactive tabs unsubscribe, while portfolio aggregates are throttled to 10 frames/sec.',
+            style: TextStyle(
+              color: AppColors.secondary,
+              fontSize: 11,
+              height: 1.35,
+            ),
           ),
         ],
       ),
@@ -275,7 +287,11 @@ class _OrderTile extends StatelessWidget {
             ),
             child: Text(
               buy ? 'BUY' : 'SELL',
-              style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 11),
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontSize: 11,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -289,7 +305,10 @@ class _OrderTile extends StatelessWidget {
                 ),
                 Text(
                   '${dateFmt.format(order.createdAt)}  ·  ${formatInr(order.price)}',
-                  style: const TextStyle(color: AppColors.secondary, fontSize: 11),
+                  style: const TextStyle(
+                    color: AppColors.secondary,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),

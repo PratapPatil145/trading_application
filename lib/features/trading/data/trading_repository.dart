@@ -17,7 +17,8 @@ class OrderRejected implements Exception {
 }
 
 class TradingRepository {
-  TradingRepository({TradingStore? store}) : _store = store ?? TradingStore.instance;
+  TradingRepository({TradingStore? store})
+    : _store = store ?? TradingStore.instance;
 
   final TradingStore _store;
   final _uuid = const Uuid();
@@ -32,8 +33,30 @@ class TradingRepository {
     final raw = _store.getString(_watchlistsKey);
     if (raw == null || raw.isEmpty) return _defaultWatchlists();
     try {
-      return WatchlistsSnapshot.fromJson(
+      final parsed = WatchlistsSnapshot.fromJson(
         jsonDecode(raw) as Map<String, dynamic>,
+      );
+      final known = StockCatalog.symbols.toSet();
+      final seenIds = <String>{};
+      final lists = <Watchlist>[];
+      for (final list in parsed.lists) {
+        final name = list.name.trim();
+        if (name.isEmpty) continue;
+        var id = list.id.trim();
+        if (id.isEmpty || seenIds.contains(id)) id = _uuid.v4();
+        seenIds.add(id);
+        lists.add(
+          list.copyWith(
+            id: id,
+            name: name,
+            symbols: list.symbols.where(known.contains).toSet().toList(),
+          ),
+        );
+      }
+      if (lists.isEmpty) return _defaultWatchlists();
+      return WatchlistsSnapshot(
+        lists: lists,
+        selectedIndex: parsed.selectedIndex.clamp(0, lists.length - 1),
       );
     } catch (_) {
       return _defaultWatchlists();
@@ -66,8 +89,32 @@ class TradingRepository {
     final raw = _store.getString(_portfolioKey);
     if (raw == null || raw.isEmpty) return _emptyPortfolio();
     try {
-      return PortfolioSnapshot.fromJson(
+      final parsed = PortfolioSnapshot.fromJson(
         jsonDecode(raw) as Map<String, dynamic>,
+      );
+      final known = StockCatalog.symbols.toSet();
+      final holdings = parsed.holdings
+          .where(
+            (holding) =>
+                known.contains(holding.symbol) &&
+                holding.qty > 0 &&
+                holding.avgPrice > Decimal.zero,
+          )
+          .toList();
+      final orders = parsed.orders
+          .where(
+            (order) =>
+                known.contains(order.symbol) &&
+                order.qty > 0 &&
+                order.price > Decimal.zero &&
+                order.value > Decimal.zero,
+          )
+          .take(500)
+          .toList();
+      return PortfolioSnapshot(
+        wallet: parsed.wallet < Decimal.zero ? defaultWallet : parsed.wallet,
+        holdings: holdings,
+        orders: orders,
       );
     } catch (_) {
       return _emptyPortfolio();
@@ -79,14 +126,15 @@ class TradingRepository {
   }
 
   PortfolioSnapshot _emptyPortfolio() => PortfolioSnapshot(
-        wallet: defaultWallet,
-        holdings: const [],
-        orders: const [],
-      );
+    wallet: defaultWallet,
+    holdings: const [],
+    orders: const [],
+  );
 
-  int loadTickMs() => _store.getInt(_tickMsKey) ?? 750;
+  int loadTickMs() => (_store.getInt(_tickMsKey) ?? 750).clamp(50, 5000);
 
-  Future<void> saveTickMs(int ms) => _store.putInt(_tickMsKey, ms);
+  Future<void> saveTickMs(int ms) =>
+      _store.putInt(_tickMsKey, ms.clamp(50, 5000));
 
   Future<PortfolioSnapshot> placeOrder({
     required PortfolioSnapshot current,
@@ -98,7 +146,13 @@ class TradingRepository {
     if (qty <= 0) {
       throw OrderRejected('Quantity must be a positive integer.');
     }
+    if (!StockCatalog.symbols.contains(symbol)) {
+      throw OrderRejected('Unknown stock symbol.');
+    }
     final price = money2(ltp);
+    if (price <= Decimal.zero) {
+      throw OrderRejected('A live market price is not available.');
+    }
     final value = money2(price * Decimal.fromInt(qty));
     var wallet = current.wallet;
     final holdings = [...current.holdings];
@@ -146,13 +200,16 @@ class TradingRepository {
     final next = current.copyWith(
       wallet: wallet,
       holdings: holdings,
-      orders: [order, ...current.orders],
+      orders: [order, ...current.orders].take(500).toList(),
     );
     await savePortfolio(next);
     return next;
   }
 
-  Future<PortfolioSnapshot> setWallet(PortfolioSnapshot current, Decimal amount) async {
+  Future<PortfolioSnapshot> setWallet(
+    PortfolioSnapshot current,
+    Decimal amount,
+  ) async {
     if (amount < Decimal.zero) {
       throw OrderRejected('Wallet cannot be negative.');
     }

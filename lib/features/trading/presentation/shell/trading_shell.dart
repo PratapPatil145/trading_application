@@ -34,10 +34,10 @@ class TradingShell extends StatelessWidget {
           return Scaffold(
             body: IndexedStack(
               index: index,
-              children: const [
-                WatchlistPage(),
-                HoldingsPage(),
-                OrdersPage(),
+              children: [
+                TickerMode(enabled: index == 0, child: const WatchlistPage()),
+                TickerMode(enabled: index == 1, child: const HoldingsPage()),
+                TickerMode(enabled: index == 2, child: const OrdersPage()),
               ],
             ),
             bottomNavigationBar: DecoratedBox(

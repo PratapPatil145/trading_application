@@ -20,20 +20,27 @@ class MarketDataService {
   final _prevClosePaise = <String, int>{};
   final _controllers = <String, StreamController<StockTick>>{};
   final _all = StreamController<StockTick>.broadcast();
+  final _portfolioFrames = StreamController<int>.broadcast();
 
   Timer? _timer;
   Duration _interval = const Duration(milliseconds: 750);
   bool _running = false;
+  int _frame = 0;
+  DateTime? _lastPortfolioFrame;
 
   Duration get interval => _interval;
-  int get ticksPerSecond =>
-      _interval.inMilliseconds <= 0 ? 0 : (1000 / _interval.inMilliseconds).round();
+  double get batchesPerSecond => 1000 / _interval.inMilliseconds;
+  double get stockTicksPerSecond => batchesPerSecond * StockCatalog.all.length;
 
   Map<String, StockTick> get snapshot => Map.unmodifiable(_latest);
 
   StockTick? latest(String symbol) => _latest[symbol];
 
   Stream<StockTick> get allTicks => _all.stream;
+
+  /// A throttled signal for calculations that depend on several symbols, such
+  /// as portfolio totals and live sorting. Individual cells receive every tick.
+  Stream<int> get portfolioFrames => _portfolioFrames.stream;
 
   Stream<StockTick> streamFor(String symbol) {
     return _controllers
@@ -63,7 +70,7 @@ class MarketDataService {
   }
 
   void setInterval(Duration interval) {
-    final ms = interval.inMilliseconds.clamp(10, 5000);
+    final ms = interval.inMilliseconds.clamp(50, 5000);
     _interval = Duration(milliseconds: ms);
     if (_running) {
       _timer?.cancel();
@@ -91,11 +98,22 @@ class MarketDataService {
       final tick = _buildTick(symbol, next, direction);
       _latest[symbol] = tick;
       final controller = _controllers[symbol];
-      if (controller != null && !controller.isClosed && controller.hasListener) {
+      if (controller != null &&
+          !controller.isClosed &&
+          controller.hasListener) {
         controller.add(tick);
       }
       if (_all.hasListener) {
         _all.add(tick);
+      }
+    }
+
+    final now = DateTime.now();
+    if (_lastPortfolioFrame == null ||
+        now.difference(_lastPortfolioFrame!).inMilliseconds >= 100) {
+      _lastPortfolioFrame = now;
+      if (_portfolioFrames.hasListener) {
+        _portfolioFrames.add(++_frame);
       }
     }
   }

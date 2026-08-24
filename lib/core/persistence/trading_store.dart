@@ -1,31 +1,24 @@
-import 'package:hive_flutter/hive_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TradingStore {
   TradingStore._();
   static final TradingStore instance = TradingStore._();
 
-  static const boxName = 'trading_v1';
-
-  Box<dynamic> get _box => Hive.box<dynamic>(boxName);
+  static late SharedPreferences _preferences;
 
   static Future<void> init() async {
-    await Hive.initFlutter();
-    await Hive.openBox<dynamic>(boxName);
+    _preferences = await SharedPreferences.getInstance();
   }
 
-  String? getString(String key) {
-    final value = _box.get(key);
-    return value is String ? value : null;
+  String? getString(String key) => _preferences.getString(key);
+
+  Future<void> putString(String key, String value) async {
+    await _preferences.setString(key, value);
   }
 
-  Future<void> putString(String key, String value) => _box.put(key, value);
+  int? getInt(String key) => _preferences.getInt(key);
 
-  int? getInt(String key) {
-    final value = _box.get(key);
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    return null;
+  Future<void> putInt(String key, int value) async {
+    await _preferences.setInt(key, value);
   }
-
-  Future<void> putInt(String key, int value) => _box.put(key, value);
 }
