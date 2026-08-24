@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "689113731983",
+    "project_id": "loginusingfirebase-930fc",
+    "storage_bucket": "loginusingfirebase-930fc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:689113731983:android:c60d9a4dce2cd86506b1fa",
+        "android_client_info": {
+          "package_name": "com.pratap.trading_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA1VBkx_mcc9ecfOWYAPB7Ze1DfHBSpUyU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
